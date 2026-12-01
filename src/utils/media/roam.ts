@@ -1,6 +1,7 @@
 import createBlock from "roamjs-components/writes/createBlock";
 import createPage from "roamjs-components/writes/createPage";
 import getCurrentPageUid from "roamjs-components/dom/getCurrentPageUid";
+import type { PullEntityId } from "roamjs-components/types/native";
 
 import type { MediaItem, MediaReference } from "~/types/media";
 import {
@@ -172,18 +173,12 @@ const pullBlockMetadata = async ({
   const chunks = chunk({ items: uids, size: 250 });
   const output = new Map<string, BlockMeta>();
   for (const uidChunk of chunks) {
-    const eids = uidChunk.map((uid) => [":block/uid", uid]);
+    const eids = uidChunk.map<PullEntityId>((uid) => [":block/uid", uid]);
     let pulls: unknown[] = [];
     if (typeof roam.data.async.pull_many === "function") {
-      pulls = (await roam.data.async.pull_many(
-        BLOCK_PULL_PATTERN,
-        eids,
-      )) as unknown[];
+      pulls = await roam.data.async.pull_many(BLOCK_PULL_PATTERN, eids);
     } else {
-      pulls = roam.data.pull_many(
-        BLOCK_PULL_PATTERN,
-        eids as string[][],
-      ) as unknown[];
+      pulls = roam.data.pull_many(BLOCK_PULL_PATTERN, eids);
     }
     pulls.forEach((pull) => {
       const uidValue = getValue<string>({
